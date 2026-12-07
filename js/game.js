@@ -1,0 +1,13 @@
+(()=>{'use strict';
+const N=8,types=['🍬','🍭','🍒','🍋','🍇','🍊'];let grid=[],selected=null,score=0,moves=25,level=1;
+const board=document.querySelector('#board'),scoreEl=document.querySelector('#score'),movesEl=document.querySelector('#moves'),targetEl=document.querySelector('#target'),msg=document.querySelector('#message'),levelEl=document.querySelector('#level');
+const rand=()=>Math.floor(Math.random()*types.length);
+function hasMatch(r,c,t=grid[r][c]){return (c>=2&&grid[r][c-1]===t&&grid[r][c-2]===t)||(r>=2&&grid[r-1][c]===t&&grid[r-2][c]===t)}
+function fresh(){grid=Array.from({length:N},()=>Array(N).fill(0));for(let r=0;r<N;r++)for(let c=0;c<N;c++){let t;do{t=rand()}while(hasMatch(r,c,t));grid[r][c]=t}selected=null;score=0;moves=25;draw();say('Make a match of 3 or more!')}
+function draw(){board.innerHTML='';grid.forEach((row,r)=>row.forEach((t,c)=>{let b=document.createElement('button');b.className='cell'+(selected&&selected[0]===r&&selected[1]===c?' selected':'');b.textContent=types[t];b.setAttribute('aria-label',types[t]);b.onclick=()=>tap(r,c);board.appendChild(b)}));scoreEl.textContent=score;movesEl.textContent=moves;targetEl.textContent=level*600;levelEl.textContent=level}
+function say(s){msg.textContent=s}
+function tap(r,c){if(moves<=0)return;if(!selected){selected=[r,c];draw();return}let [a,b]=selected;selected=null;if(a===r&&b===c){draw();return}if(Math.abs(a-r)+Math.abs(b-c)!==1){selected=[r,c];draw();return}[grid[a][b],grid[r][c]]=[grid[r][c],grid[a][b]];let m=findMatches();if(!m.size){[grid[a][b],grid[r][c]]=[grid[r][c],grid[a][b]];say('No match there—try another swap!');draw();return}moves--;resolve(m)}
+function findMatches(){let set=new Set();for(let r=0;r<N;r++)for(let c=0;c<N;c++){let t=grid[r][c],run=[r*N+c];for(let x=c+1;x<N&&grid[r][x]===t;x++)run.push(r*N+x);if(run.length>=3)run.forEach(i=>set.add(i));run=[r*N+c];for(let x=r+1;x<N&&grid[x][c]===t;x++)run.push(x*N+c);if(run.length>=3)run.forEach(i=>set.add(i))}return set}
+async function resolve(matches){while(matches.size){score+=matches.size*10;matches.forEach(i=>grid[Math.floor(i/N)][i%N]=-1);draw();await wait(150);for(let c=0;c<N;c++){let vals=[];for(let r=N-1;r>=0;r--)if(grid[r][c]>=0)vals.push(grid[r][c]);while(vals.length<N)vals.push(rand());for(let r=N-1,k=0;r>=0;r--,k++)grid[r][c]=vals[k]}draw();await wait(130);matches=findMatches()}if(score>=level*600){say('🎉 Level cleared!');level++;moves=25;score=0}else say(moves?'Sweet! Keep matching!':'Out of moves! Tap New game to play again.');draw()}
+const wait=ms=>new Promise(res=>setTimeout(res,ms));document.querySelector('#restart').onclick=()=>{level=1;fresh()};fresh();
+})();
